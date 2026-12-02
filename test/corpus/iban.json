@@ -86,5 +86,15 @@
     "id": "iban-022",
     "text": "SKU NL00ABCD0123456789 and batch BE00 1234 5678 9012",
     "expected": []
+  },
+  {
+    "id": "iban-023",
+    "text": "Cuenta HN88 CABF 0000 0000 0002 5000 5469 en Tegucigalpa",
+    "expected": [{ "type": "IBAN", "value": "HN88 CABF 0000 0000 0002 5000 5469" }]
+  },
+  {
+    "id": "iban-024",
+    "text": "Passes mod 97 but is 23 characters: DE813704004405320130000",
+    "expected": []
   }
 ]
