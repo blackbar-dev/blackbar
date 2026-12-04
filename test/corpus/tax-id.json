@@ -276,5 +276,69 @@
         "value": "２９\u3000３８１\u3000０７５\u3000６３２"
       }
     ]
+  },
+  {
+    "id": "tax-id-033",
+    "text": "Steuer-ID 47–152–039–646 (en dash from a word processor)",
+    "expected": [
+      {
+        "type": "TAX_ID",
+        "value": "47–152–039–646"
+      }
+    ]
+  },
+  {
+    "id": "tax-id-034",
+    "text": "IdNr 29 381 075 632 (thin space from a PDF)",
+    "expected": [
+      {
+        "type": "TAX_ID",
+        "value": "29 381 075 632"
+      }
+    ]
+  },
+  {
+    "id": "tax-id-035",
+    "text": "IdNr\t51\t705\t825\t936\tLohnsteuerklasse",
+    "expected": [
+      {
+        "type": "TAX_ID",
+        "value": "51\t705\t825\t936"
+      }
+    ]
+  },
+  {
+    "id": "tax-id-036",
+    "text": "IdNr: 64／028／193／529",
+    "expected": [
+      {
+        "type": "TAX_ID",
+        "value": "64／028／193／529"
+      }
+    ]
+  },
+  {
+    "id": "tax-id-037",
+    "text": "Steuer-ID 47‑152‑039‑646 und 29－381－075－632",
+    "expected": [
+      {
+        "type": "TAX_ID",
+        "value": "47‑152‑039‑646"
+      },
+      {
+        "type": "TAX_ID",
+        "value": "29－381－075－632"
+      }
+    ]
+  },
+  {
+    "id": "tax-id-038",
+    "text": "Zeitraum 2019–2024, Aktenzeichen 47–152–039–647",
+    "expected": []
+  },
+  {
+    "id": "tax-id-039",
+    "text": "Mixed dashes 47–152-039‑646 stay unmatched for now",
+    "expected": []
   }
 ]

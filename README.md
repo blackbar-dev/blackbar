@@ -49,6 +49,8 @@ higher score, then the earlier one, so a short match never leaves part of a long
 text. A match that only partly overlaps the winner is merged into it: the winner grows to cover
 both spans, so no part of either finding stays in the text. A custom detector that leaves out `score` gets 1, so its matches are never dropped
 silently by any `minScore` up to 1.
+A grouped tax ID right next to another digit group (`Kind 2 47 152 039 646`) scores only 0.6,
+so `minScore: 0.7` drops it unless a hint word such as `Steuer-ID` or `IdNr` stands before it.
 
 Hint words raise the score: `IP 1.2.3.4` is more likely an address than `Abschnitt 1.2.3.4`.
 Each built-in detector has a few German and English hints. If one appears in the 32 characters

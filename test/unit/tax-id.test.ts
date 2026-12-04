@@ -6,7 +6,7 @@ import {
   taxIdCheckDigit,
   taxIdDetector,
 } from '../../src/detectors/tax-id.js';
-import { redact, restore } from '../../src/index.js';
+import { detect, redact, restore } from '../../src/index.js';
 
 const values = (text: string) => taxIdDetector.find(text).map((m) => m.value);
 
@@ -97,12 +97,46 @@ describe('taxIdDetector', () => {
     ]);
     expect(values('29\u00A0381 075\u00A0632')).toEqual([]);
   });
+  it('accepts thin space, tab, dashes and full-width slash/hyphen as separators', () => {
+    for (const sep of [' ', '\t', '–', '‑', '／', '－']) {
+      const id = ['47', '152', '039', '646'].join(sep);
+      expect(values(`IdNr ${id}.`)).toEqual([id]);
+    }
+  });
+  it('still wants one kind of separator per ID, and a valid check digit', () => {
+    expect(values('47–152-039‑646 47 152 039 646 47\t152 039 646')).toEqual([]);
+    expect(values('47–152–039–647')).toEqual([]);
+  });
+  it('lowers the score next to a digit group joined by a new separator too', () => {
+    const scores = (text: string) => taxIdDetector.find(text).map((m) => [m.value, m.score]);
+    expect(scores('7\t47\t152\t039\t646')).toEqual([['47\t152\t039\t646', 0.6]]);
+  });
   it('accepts full-width digits and checks them like ASCII digits', () => {
     const fw = (s: string) => s.replace(/\d/g, (d) => String.fromCharCode(0xff10 + Number(d)));
     expect(values(fw('47152039646'))).toEqual([fw('47152039646')]);
     expect(values(fw('29 381 075 632'))).toEqual([fw('29 381 075 632')]);
     expect(values(fw('47152039647'))).toEqual([]);
     expect(values(fw('0') + fw('47152039646'))).toEqual([]);
+  });
+});
+
+describe('TAX_ID hint words', () => {
+  const scoreOf = (text: string, minScore = 0) =>
+    detect(text, { minScore }).find((m) => m.type === 'TAX_ID')?.score;
+
+  it('raise the score after Steuer-ID, IdNr, Identifikationsnummer and tax ID', () => {
+    expect(scoreOf('Steuer-ID 47152039646')).toBeCloseTo(1);
+    expect(scoreOf('IdNr. 47152039646')).toBeCloseTo(1);
+    expect(scoreOf('Steuer-IdNr 47152039646')).toBeCloseTo(1);
+    expect(scoreOf('Steueridentifikationsnummer: 47152039646')).toBeCloseTo(1);
+    expect(scoreOf('Identifikationsnummer 47152039646')).toBeCloseTo(1);
+    expect(scoreOf('tax ID 47152039646')).toBeCloseTo(1);
+    expect(scoreOf('Nummer 47152039646')).toBeCloseTo(0.85);
+  });
+
+  it('lift a grouped ID next to another digit group back over minScore 0.7', () => {
+    expect(scoreOf('Kind 2 47 152 039 646', 0.7)).toBeUndefined();
+    expect(scoreOf('IdNr Kind 2 47 152 039 646', 0.7)).toBeCloseTo(0.8);
   });
 });
 
