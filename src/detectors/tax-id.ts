@@ -3,17 +3,17 @@ import type { Detector, Match } from '../core/types.js';
 // German tax ID (Steuerliche Identifikationsnummer): 11 digits, first digit not 0, written compact
 // or in 2-3-3-3 groups with ONE kind of separator (backreference \1 rules out "47 152/039 646").
 // Digits may be ASCII or full-width (U+FF10-FF19, from CJK input or PDF copy-paste); separators are
-// space, slash, hyphen, no-break space (U+00A0, Word), narrow no-break space (U+202F, PDF) or
-// ideographic space (U+3000, CJK input).
+// space, tab, slash, hyphen, no-break space (U+00A0, Word), narrow no-break space (U+202F, PDF),
+// thin space (U+2009, PDF), ideographic space (U+3000, CJK input), en dash (U+2013, Word
+// autocorrect), non-breaking hyphen (U+2011) and full-width slash/hyphen (U+FF0F, U+FF0D).
 // Both forms stay out of longer digit runs and glued words. A grouped ID next to another digit
 // group ("Kind 2 29 381 075 632", "1/29/381/075/632", "+49 30 47 152 039 646") is still redacted,
 // with a lower score, so no number in front or behind can hide it. Phone numbers that happen to
 // pass the check digit get redacted as TAX_ID for now; a later PHONE detector takes the span over
-// through the overlap rule (longer match wins).
-// TODO(#18): once hint words land, add "Steuer-ID", "IdNr", "Identifikationsnummer", "tax id".
+// through the overlap rule (longer match wins). Hint words lift the 0.6 back over a strict minScore.
 const D = '[0-9\\uFF10-\\uFF19]';
 const D1 = '[1-9\\uFF11-\\uFF19]';
-const SEP = '[ /\\-\\u00A0\\u202F\\u3000]';
+const SEP = '[ \\t/\\-\\u00A0\\u2009\\u2011\\u2013\\u202F\\u3000\\uFF0D\\uFF0F]';
 const EDGE = '[A-Za-z0-9\\uFF10-\\uFF19]'; // no underscore: "idnr_47152039646.pdf" must still match
 const COMPACT = `(?<!${EDGE})${D1}${D}{10}(?!${EDGE})`;
 const GROUPED = `(?<!${EDGE})${D1}${D}(${SEP})${D}{3}\\1${D}{3}\\1${D}{3}(?!${EDGE})`;
@@ -70,6 +70,7 @@ export function isValidTaxId(digits: string): boolean {
 
 export const taxIdDetector: Detector = {
   type: 'TAX_ID',
+  hints: ['Steuer-ID', 'IdNr', 'Identifikationsnummer', 'Steueridentifikationsnummer', 'tax ID'],
   find(text: string): Match[] {
     const matches: Match[] = [];
     for (const m of text.matchAll(CANDIDATE)) {
