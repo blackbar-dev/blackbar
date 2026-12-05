@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ibanDetector, isValidIban } from '../../src/detectors/iban.js';
+import { IBAN_LENGTHS, ibanDetector, isValidIban } from '../../src/detectors/iban.js';
 
 const VALID = [
   'DE89370400440532013000',
@@ -13,7 +13,21 @@ const VALID = [
   'IT60X0542811101000000123456',
   'NO9386011117947',
   'PL61109010140000071219812874',
+  'HN88CABF00000000000250005469',
 ];
+
+// Independent MOD 97-10 via BigInt, so the length tests do not trust the code under test.
+const mod97 = (iban: string): bigint =>
+  BigInt(
+    (iban.slice(4) + iban.slice(0, 4)).replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55)),
+  ) % 97n;
+
+/** Builds an IBAN with correct check digits and a BBAN of `bbanLength` digits. */
+function synthetic(country: string, bbanLength: number): string {
+  const bban = Array.from({ length: bbanLength }, (_, i) => String((i * 7) % 10)).join('');
+  const check = 98n - mod97(`${country}00${bban}`);
+  return `${country}${String(check).padStart(2, '0')}${bban}`;
+}
 
 const values = (text: string) => ibanDetector.find(text).map((m) => m.value);
 
@@ -33,6 +47,27 @@ describe('isValidIban', () => {
 
   it('rejects a wrong length for the country', () => {
     expect(isValidIban('DE8937040044053201300')).toBe(false);
+  });
+
+  it('knows the registry lengths', () => {
+    expect(IBAN_LENGTHS).toMatchObject({ DE: 22, AT: 20, FR: 27, HN: 28, NO: 15, RU: 33 });
+  });
+
+  describe.each(Object.entries(IBAN_LENGTHS))('%s (%i characters)', (country, length) => {
+    it('accepts the registry length', () => {
+      expect(isValidIban(synthetic(country, length - 4))).toBe(true);
+    });
+
+    it.each([-1, 1])('rejects a checksum-valid IBAN %i character off', (delta) => {
+      const iban = synthetic(country, length - 4 + delta);
+      expect(mod97(iban)).toBe(1n);
+      expect(isValidIban(iban)).toBe(false);
+    });
+  });
+
+  it('rejects a checksum-valid number of the wrong length in running text', () => {
+    expect(mod97('DE813704004405320130000')).toBe(1n);
+    expect(values('Ref DE813704004405320130000 here')).toEqual([]);
   });
 
   it('rejects unknown countries and junk', () => {
