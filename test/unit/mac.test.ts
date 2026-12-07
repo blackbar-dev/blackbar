@@ -40,6 +40,19 @@ describe('macDetector', () => {
   it('ignores dotted groups made only of digits (build numbers, dates)', () => {
     expect(values('2026.1121.0930')).toEqual([]);
   });
+  it('finds a dash MAC glued to a word label', () => {
+    expect(
+      values('device-00-1a-2b-3c-4d-5e eth0-ac-de-48-00-11-22 my_host-00-1a-2b-3c-4d-5e'),
+    ).toEqual(['00-1a-2b-3c-4d-5e', 'ac-de-48-00-11-22', '00-1a-2b-3c-4d-5e']);
+  });
+  it('still refuses hex-only prefixes, longer runs and file names', () => {
+    expect(values('ab-cd-ef-12-34-56-78 cafe-00-1a-2b-3c-4d-5e x-00-1a-2b-3c-4d-5e')).toEqual([]);
+    expect(values('logo-ab-cd-ef-12-34-56.svg 00:1a:2b:3c:4d:5e.txt')).toEqual([]);
+  });
+  it('ignores dash groups made only of digits (timestamps)', () => {
+    expect(values('26-12-07-10-30-00 backup-26-12-07-10-30-00')).toEqual([]);
+    expect(values('00:11:22:33:44:55')).toEqual(['00:11:22:33:44:55']);
+  });
   it('skips broadcast and all-zero matches in running text', () => {
     expect(values('ff:ff:ff:ff:ff:ff 00-00-00-00-00-00 0000.0000.0000')).toEqual([]);
   });
