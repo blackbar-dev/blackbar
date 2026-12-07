@@ -106,5 +106,20 @@
     "id": "mac-021",
     "text": "Hex run ab-cd-ef-12-34-56-78 and file node-ab-cd-ef-12-34-56.png",
     "expected": []
+  },
+  {
+    "id": "mac-022",
+    "text": "Image img_de-ad-be-ef-00-11-22 is a hex run, not a MAC",
+    "expected": []
+  },
+  {
+    "id": "mac-023",
+    "text": "MAC 00:1a:2b:3c:4d:5e.Next line starts here",
+    "expected": [{ "type": "MAC", "value": "00:1a:2b:3c:4d:5e" }]
+  },
+  {
+    "id": "mac-024",
+    "text": "Physical Address. . . : 00-11-22-33-44-55",
+    "expected": [{ "type": "MAC", "value": "00-11-22-33-44-55" }]
   }
 ]
