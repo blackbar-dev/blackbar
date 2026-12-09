@@ -8,6 +8,11 @@ German tax IDs (`tax-id.json`) are made up. There is no reserved test range that
 digit (the ELSTER test IDs start with 0), so a valid made-up IdNr could belong to someone. Reuse
 the few numbers already in the file (`47152039646`, `29381075632`, …) instead of inventing new ones.
 
+Phone numbers (`phone.json`) use fictional ranges where they exist: `555-01xx` in the US, the
+Ofcom drama ranges in the UK (`020 7946 0xxx`, `0113 496 0xxx`, `0161 496 0xxx`,
+`07700 900xxx`). DE, AT and CH have no such range, so those cases use plain sequences like
+`030 1234567`.
+
 Each file is a JSON array of cases:
 
 ```json
