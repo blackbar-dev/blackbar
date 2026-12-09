@@ -1,10 +1,14 @@
 import type { Detector, Match } from '../core/types.js';
+import { cardDetector } from './card.js';
+import { ibanDetector } from './iban.js';
 import { taxIdDetector } from './tax-id.js';
 
 // Three shapes, tried at the same position:
 // - international: "+" or "00", then digit groups split by one separator each, optionally one
 //   group in parentheses ("+1 (555) 010-0199", "+49 (0)89 1234 5678"). Country code and length
-//   are checked afterwards, so the regex can stay loose.
+//   are checked afterwards, so the regex can stay loose. "00" needs a separator right after the
+//   country code: zero-padded IDs ("0020123456", "004930123456") look exactly like a compact
+//   "00" number, only "+" makes a compact one believable ("+4930123456").
 // - US national: "(555) 010-0199" or 3-3-4 with ONE kind of separator (backreference). The area
 //   code cannot start with 0 or 1 in the NANP, which also keeps "010-..." out of this branch.
 // - trunk-0 national (DE, AT, CH, UK): a 2-5 digit area code starting with 0, then a separator.
@@ -13,7 +17,8 @@ import { taxIdDetector } from './tax-id.js';
 // The group counts are capped: more groups can never pass the length check, and the cap keeps a
 // candidate short, so trimming it back (see `plausibleLength`) and rescanning stay linear.
 const SEP = '[ \\u00A0.\\-/]';
-const INTL = `(?:\\+|00)\\d{1,15}(?:(?:${SEP}|${SEP}?\\(\\d{1,5}\\)${SEP}?)\\d{1,15}){0,15}`;
+const GROUP = `(?:(?:${SEP}|${SEP}?\\(\\d{1,5}\\)${SEP}?)\\d{1,15})`;
+const INTL = `\\+\\d{1,15}${GROUP}{0,15}|00\\d{1,3}${GROUP}{1,15}`;
 const US = `\\([2-9]\\d{2}\\) ?\\d{3}[-. ]\\d{4}|[2-9]\\d{2}(?<usSep>[-.])\\d{3}\\k<usSep>\\d{4}`;
 const NATIONAL = `(?:\\(0[1-9]\\d{0,3}\\) ?|0[1-9]\\d{0,3}[ \\u00A0/\\-])\\d{2,8}(?:[ \\u00A0\\-]\\d{1,8}){0,10}`;
 const CANDIDATE = `(?<![\\w+])(?:(?<intl>${INTL})|(?<us>${US})|(?<national>${NATIONAL}))(?!\\w)`;
@@ -21,23 +26,36 @@ const CANDIDATE = `(?<![\\w+])(?:(?<intl>${INTL})|(?<us>${US})|(?<national>${NAT
 // Where a prefix of a candidate may end: after a digit, right before a separator or "(".
 const GROUP_END = /\d(?=[  .\-/(])/g;
 
-// A digit group glued to the match by one separator ("4000 0044 1234 5678", an IBAN tail,
-// "05/01/2024 10:30"): the match is part of a longer number. One or two digits in front are not
-// enough for that ("9 030 1234567"). Behind, the bar is higher: what is left there after
-// trimming is mostly an extension or a time ("030 1234567 4711", "+49 171 1234567 18 Uhr"),
-// while cards and IBANs are already caught by the group in front. A neighbour that is itself a
-// phone number ("030 1234567 0171 2345678") is a second finding, not a reason to drop both.
-const NEIGHBOUR_BEFORE = /(\d+)[  .\-/]$/;
+// A national or "00" match can be the tail of a longer number. In front, a neighbour alone is
+// no proof: a room, a postcode or an ID column ("Raum 214 030 1234567") stands there just as
+// often, and skipping would leak the number. So the digit groups in front plus the match must
+// have the shape of something else: an IBAN ("DE00 1234 0044 0532 0130 00", even with a wrong
+// checksum) or a card (4-digit groups, 13-19 digits, even without Luhn), or a valid card, IBAN
+// or tax ID must run into it ("29 381 075 632 2024"). That last one matters: the core merges
+// partial overlaps, so a phone on the tail would stretch the tax ID over "2024". Behind, what is left after trimming is mostly
+// an extension or a time ("030 1234567 4711", "+49 171 1234567 18 Uhr"), so only a long group
+// counts, and not when it is a phone number of its own ("030 1234567 0171 2345678").
+// Digits glued on with ".", "-" or "/" and no space ("202-555.0143 202", "…555-0143") are one
+// token with the match, so they still count on both sides.
+// "+" numbers are never skipped: a "+" cannot sit inside a card, an IBAN or a date.
+// Tokens are "letters, then digits", so the regex has only one way to split them.
+const GLUED_BEFORE = /\d[.\-/]$/;
+const GLUED_AFTER = /^[.\-/]\d/;
+const RUN_BEFORE = /(?:[A-Za-z]{0,2}\d+[  .\-/]){1,10}$/;
+const IBAN_SHAPE = /^[A-Z]{2}\d{2}[  ]/;
+const CARD_SHAPE = /^\d{4}(?:[  -]\d{4}){2,3}(?:[  -]\d{1,4})?$/;
 const NEIGHBOUR_AFTER = /^[  .\-/](\d+)/;
-const NEIGHBOUR_BEFORE_MIN = 3;
 const NEIGHBOUR_AFTER_MIN = 6;
 const NEIGHBOUR_WINDOW = 40;
+// "05-01-2024 10" is a well-formed DE trunk number on paper; a day-month-year inside it says
+// otherwise.
+const DATE_SHAPE = /(?<!\d)\d{1,2}([.\-/])\d{1,2}\1\d{4}(?!\d)/;
 
 // Order and invoice numbers often look like national phone numbers. Only a label right in front
 // counts, so "Order shipped, call 030 1234567" is still found. The German stems and the bare
 // "ticket"/"tracking" need a number word, because "Kundenservice", "Bestellhotline" or
-// "Ticket-Hotline" are exactly where phone numbers stand. Never used for "+"/"00" numbers: an
-// order number does not start with a country code.
+// "Ticket-Hotline" are exactly where phone numbers stand. Never used for "+" numbers: an order
+// number does not start with "+", but a zero-padded one can start with "0049".
 const ORDER_LABEL =
   /(?<![\p{L}\p{N}])(?:(?:order|invoice|ref(?:erence)?)(?:[\s.#:-]*(?:nr|no|number|nummer|id)\.?)?|(?:ticket|tracking|bestell|auftrags?|rechnungs?|kunden|artikel|vorgangs?)[\s.-]?(?:nr|no|number|nummer|id)\.?)[\s.#:-]*$/iu;
 const LABEL_WINDOW = 40;
@@ -126,12 +144,27 @@ function phoneLengthAt(text: string, at: number): number {
   return m ? plausibleLength(m[0], kindOf(m.groups ?? {})) : 0;
 }
 
-/** `lastEnd` is the end of the previous finding: that one is a neighbour, but not a reason. */
-function isInsideLongNumber(text: string, start: number, end: number, lastEnd: number): boolean {
-  const before = NEIGHBOUR_BEFORE.exec(text.slice(Math.max(0, start - NEIGHBOUR_WINDOW), start));
-  if (before?.[1] && before[1].length >= NEIGHBOUR_BEFORE_MIN && lastEnd !== start - 1) {
-    return true;
-  }
+const VALIDATED_NEIGHBOURS = [cardDetector, ibanDetector, taxIdDetector];
+
+/** Does a validated number start in front of `cut` and end after it? */
+function claimedAcross(run: string, cut: number): boolean {
+  return VALIDATED_NEIGHBOURS.some((d) => d.find(run).some((t) => t.start < cut && t.end > cut));
+}
+
+function isInsideLongNumber(text: string, start: number, end: number): boolean {
+  const value = text.slice(start, end);
+  if (value.startsWith('+')) return false;
+  if (DATE_SHAPE.test(value)) return true;
+  if (GLUED_BEFORE.test(text.slice(Math.max(0, start - 2), start))) return true;
+  if (GLUED_AFTER.test(text.slice(end, end + 2))) return true;
+  const windowStart = Math.max(0, start - NEIGHBOUR_WINDOW);
+  const before = RUN_BEFORE.exec(text.slice(windowStart, start));
+  // A run cut in half by the window is not judged by its shape; better to redact than to guess.
+  const runStart = windowStart + (before?.index ?? 0);
+  const whole = runStart === 0 || !/[A-Za-z\d]/.test(text.charAt(runStart - 1));
+  const run = `${before?.[0] ?? ''}${value}`;
+  if (before && whole && (IBAN_SHAPE.test(run) || CARD_SHAPE.test(run))) return true;
+  if (before && claimedAcross(run, before[0].length)) return true;
   const after = NEIGHBOUR_AFTER.exec(text.slice(end, end + NEIGHBOUR_WINDOW));
   return !!after?.[1] && after[1].length >= NEIGHBOUR_AFTER_MIN && !phoneLengthAt(text, end + 1);
 }
@@ -164,8 +197,8 @@ export const phoneDetector: Detector = {
       re.lastIndex = end;
       const before = text.slice(Math.max(0, start - LABEL_WINDOW), start);
       if (
-        isInsideLongNumber(text, start, end, matches.at(-1)?.end ?? -1) ||
-        (kind !== 'intl' && ORDER_LABEL.test(before))
+        isInsideLongNumber(text, start, end) ||
+        (!m[0].startsWith('+') && ORDER_LABEL.test(before))
       ) {
         continue;
       }

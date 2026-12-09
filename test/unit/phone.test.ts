@@ -74,6 +74,25 @@ describe('phoneDetector', () => {
     expect(values('Durchwahl 030 1234567 4711')).toEqual(['030 1234567']);
     expect(values('030 123 4567 0123456')).toEqual([]);
   });
+  it('does not let a longer neighbour hide a number unless the run is card, IBAN or date shaped', () => {
+    expect(values('4711 +49 171 1234567')).toEqual(['+49 171 1234567']);
+    expect(values('Zimmer 214 030 1234567')).toEqual(['030 1234567']);
+    expect(values('Raum 214 030 1234567')).toEqual(['030 1234567']);
+    expect(values('10482 0171 2345678')).toEqual(['0171 2345678']);
+    expect(values('Rückruf +49 171 1234567 123456')).toEqual(['+49 171 1234567']);
+    expect(values('4111 0123 4567 8901 and DE00 1234 0044 0532 0130 00')).toEqual([]);
+    expect(values('am 05-01-2024 10:30')).toEqual([]);
+  });
+  it('leaves the tail of a valid tax ID alone, so TAX_ID keeps its exact span', () => {
+    expect(values('IdNr 29 381 075 632 2024')).toEqual([]);
+    expect(detect('IdNr 29 381 075 632 2024').map((m) => [m.type, m.value])).toEqual([
+      ['TAX_ID', '29 381 075 632'],
+    ]);
+  });
+  it('needs grouping for 00 numbers, like for national ones', () => {
+    expect(values('0020123456 004930123456 0033123456789 0049301234567 1')).toEqual([]);
+    expect(values('0049 301234567, 0033 123456789')).toEqual(['0049 301234567', '0033 123456789']);
+  });
   it('trims a greedy candidate back to the last plausible group', () => {
     expect(values('Ruf +49 171 1234567 18 Uhr')).toEqual(['+49 171 1234567']);
     expect(values('030 1234567 0171 2345678')).toEqual(['030 1234567', '0171 2345678']);
@@ -104,9 +123,11 @@ describe('phoneDetector', () => {
       '030 7654321',
     ]);
   });
-  it('never applies the order label to international numbers', () => {
+  it('never applies the order label to + numbers, but to zero-padded 00 ones', () => {
     expect(values('Rechnungs-Nr. +49 30 1234567')).toEqual(['+49 30 1234567']);
     expect(values('Kundenservice: +49 30 1234567')).toEqual(['+49 30 1234567']);
+    expect(values('Bestellnummer 0049 30 1234567')).toEqual([]);
+    expect(values('Kundenservice: 0049 30 1234567')).toEqual(['0049 30 1234567']);
   });
   it('keeps sentence punctuation outside', () => {
     expect(values('Call +49 30 1234567. Or 020 7946 0321, ok?')).toEqual([

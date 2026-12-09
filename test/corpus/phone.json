@@ -184,6 +184,26 @@
     "expected": [{ "type": "PHONE", "value": "030 1234567" }]
   },
   {
+    "id": "phone-036",
+    "text": "4711 +49 171 1234567",
+    "expected": [{ "type": "PHONE", "value": "+49 171 1234567" }]
+  },
+  {
+    "id": "phone-037",
+    "text": "Raum 214 030 1234567",
+    "expected": [{ "type": "PHONE", "value": "030 1234567" }]
+  },
+  {
+    "id": "phone-038",
+    "text": "10482 0171 2345678 Berlin",
+    "expected": [{ "type": "PHONE", "value": "0171 2345678" }]
+  },
+  {
+    "id": "phone-039",
+    "text": "Rückruf +49 171 1234567 123456",
+    "expected": [{ "type": "PHONE", "value": "+49 171 1234567" }]
+  },
+  {
     "id": "phone-n01",
     "text": "Plain number 0301234567 without grouping",
     "expected": []
@@ -307,5 +327,25 @@
     "id": "phone-n25",
     "text": "Card 4000 0566 5566 5556 on file",
     "expected": [{ "type": "CARD", "value": "4000 0566 5566 5556" }]
+  },
+  {
+    "id": "phone-n26",
+    "text": "Belegnummer 0020123456",
+    "expected": []
+  },
+  {
+    "id": "phone-n27",
+    "text": "Bestellnummer 004930123456",
+    "expected": []
+  },
+  {
+    "id": "phone-n28",
+    "text": "Kunde 0033123456789",
+    "expected": []
+  },
+  {
+    "id": "phone-n29",
+    "text": "Bestellnummer 0049 30 1234567",
+    "expected": []
   }
 ]
