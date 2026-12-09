@@ -146,6 +146,44 @@
     "expected": [{ "type": "PHONE", "value": "+44 20 7946 0999" }]
   },
   {
+    "id": "phone-029",
+    "text": "Kundenservice: 030 1234567",
+    "expected": [{ "type": "PHONE", "value": "030 1234567" }]
+  },
+  {
+    "id": "phone-030",
+    "text": "Kundendienst 0800 1234567 (kostenlos)",
+    "expected": [{ "type": "PHONE", "value": "0800 1234567" }]
+  },
+  {
+    "id": "phone-031",
+    "text": "Bestellhotline 030 1234567",
+    "expected": [{ "type": "PHONE", "value": "030 1234567" }]
+  },
+  {
+    "id": "phone-032",
+    "text": "Auftragsannahme 030 1234567",
+    "expected": [{ "type": "PHONE", "value": "030 1234567" }]
+  },
+  {
+    "id": "phone-033",
+    "text": "Ruf +49 171 1234567 18 Uhr an",
+    "expected": [{ "type": "PHONE", "value": "+49 171 1234567" }]
+  },
+  {
+    "id": "phone-034",
+    "text": "Büro 030 1234567 0171 2345678",
+    "expected": [
+      { "type": "PHONE", "value": "030 1234567" },
+      { "type": "PHONE", "value": "0171 2345678" }
+    ]
+  },
+  {
+    "id": "phone-035",
+    "text": "Tel 030 1234567 / 2",
+    "expected": [{ "type": "PHONE", "value": "030 1234567" }]
+  },
+  {
     "id": "phone-n01",
     "text": "Plain number 0301234567 without grouping",
     "expected": []
@@ -254,5 +292,20 @@
     "id": "phone-n22",
     "text": "File scan_030 1234567.pdf",
     "expected": []
+  },
+  {
+    "id": "phone-n23",
+    "text": "Rechnungs-Nr. 030 1234567",
+    "expected": []
+  },
+  {
+    "id": "phone-n24",
+    "text": "Kunden-ID 0171 2345678 bitte angeben",
+    "expected": []
+  },
+  {
+    "id": "phone-n25",
+    "text": "Card 4000 0566 5566 5556 on file",
+    "expected": [{ "type": "CARD", "value": "4000 0566 5566 5556" }]
   }
 ]

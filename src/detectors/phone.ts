@@ -1,4 +1,5 @@
 import type { Detector, Match } from '../core/types.js';
+import { taxIdDetector } from './tax-id.js';
 
 // Three shapes, tried at the same position:
 // - international: "+" or "00", then digit groups split by one separator each, optionally one
@@ -9,23 +10,37 @@ import type { Detector, Match } from '../core/types.js';
 // - trunk-0 national (DE, AT, CH, UK): a 2-5 digit area code starting with 0, then a separator.
 //   The separator is required: a bare "0301234567" looks like any other number.
 // No branch may touch a letter, digit, underscore or "+" on either side.
+// The group counts are capped: more groups can never pass the length check, and the cap keeps a
+// candidate short, so trimming it back (see `plausibleLength`) and rescanning stay linear.
 const SEP = '[ \\u00A0.\\-/]';
-const INTL = `(?:\\+|00)\\d{1,15}(?:(?:${SEP}|${SEP}?\\(\\d{1,5}\\)${SEP}?)\\d{1,15})*`;
+const INTL = `(?:\\+|00)\\d{1,15}(?:(?:${SEP}|${SEP}?\\(\\d{1,5}\\)${SEP}?)\\d{1,15}){0,15}`;
 const US = `\\([2-9]\\d{2}\\) ?\\d{3}[-. ]\\d{4}|[2-9]\\d{2}(?<usSep>[-.])\\d{3}\\k<usSep>\\d{4}`;
-const NATIONAL = `(?:\\(0[1-9]\\d{0,3}\\) ?|0[1-9]\\d{0,3}[ \\u00A0/\\-])\\d{2,8}(?:[ \\u00A0\\-]\\d{1,8})*`;
-const CANDIDATE = new RegExp(
-  `(?<![\\w+])(?:(?<intl>${INTL})|(?<us>${US})|(?<national>${NATIONAL}))(?!\\w)`,
-  'g',
-);
+const NATIONAL = `(?:\\(0[1-9]\\d{0,3}\\) ?|0[1-9]\\d{0,3}[ \\u00A0/\\-])\\d{2,8}(?:[ \\u00A0\\-]\\d{1,8}){0,10}`;
+const CANDIDATE = `(?<![\\w+])(?:(?<intl>${INTL})|(?<us>${US})|(?<national>${NATIONAL}))(?!\\w)`;
 
-// A digit group right before or after the candidate ("4000 0044 1234 5678", the tail of an
-// IBAN, "05/01/2024"): the candidate is part of a longer number, not a phone number.
-const NEIGHBOUR_BEFORE = /\d[  .\-/]$/;
-const NEIGHBOUR_AFTER = /^[  .\-/]\d/;
+// Where a prefix of a candidate may end: after a digit, right before a separator or "(".
+const GROUP_END = /\d(?=[  .\-/(])/g;
+
+// A digit group glued to the match by one separator ("4000 0044 1234 5678", an IBAN tail,
+// "05/01/2024 10:30"): the match is part of a longer number. One or two digits in front are not
+// enough for that ("9 030 1234567"). Behind, the bar is higher: what is left there after
+// trimming is mostly an extension or a time ("030 1234567 4711", "+49 171 1234567 18 Uhr"),
+// while cards and IBANs are already caught by the group in front. A neighbour that is itself a
+// phone number ("030 1234567 0171 2345678") is a second finding, not a reason to drop both.
+const NEIGHBOUR_BEFORE = /(\d+)[  .\-/]$/;
+const NEIGHBOUR_AFTER = /^[  .\-/](\d+)/;
+const NEIGHBOUR_BEFORE_MIN = 3;
+const NEIGHBOUR_AFTER_MIN = 6;
+const NEIGHBOUR_WINDOW = 40;
+
 // Order and invoice numbers often look like national phone numbers. Only a label right in front
-// counts, so "Order shipped, call 030 1234567" is still found.
+// counts, so "Order shipped, call 030 1234567" is still found. The German stems and the bare
+// "ticket"/"tracking" need a number word, because "Kundenservice", "Bestellhotline" or
+// "Ticket-Hotline" are exactly where phone numbers stand. Never used for "+"/"00" numbers: an
+// order number does not start with a country code.
 const ORDER_LABEL =
-  /(?<![\p{L}\p{N}])(?:order|invoice|ref(?:erence)?|ticket|tracking|bestell\p{L}*|auftrag\p{L}*|rechnung\p{L}*|kunden\p{L}*|artikel\p{L}*|vorgang\p{L}*)(?:[\s.#:-]*(?:nr|no|number|nummer|id)\.?)?[\s.#:-]*$/iu;
+  /(?<![\p{L}\p{N}])(?:(?:order|invoice|ref(?:erence)?)(?:[\s.#:-]*(?:nr|no|number|nummer|id)\.?)?|(?:ticket|tracking|bestell|auftrags?|rechnungs?|kunden|artikel|vorgangs?)[\s.-]?(?:nr|no|number|nummer|id)\.?)[\s.#:-]*$/iu;
+const LABEL_WINDOW = 40;
 
 // E.164 country codes in use (ITU-T E.164 list). The set is prefix-free, so the first match is
 // the only one. Unknown codes are what keeps "+999 …" and "+01:00" out.
@@ -51,6 +66,8 @@ const NATIONAL_MAX = 12; // "0151 12345678", DE mobile
 const SCORE = 0.75;
 const NATIONAL_SCORE = 0.6;
 
+type Kind = 'intl' | 'us' | 'national';
+
 /** Country code plus number without "+"/"00": known E.164 code and a plausible length for it. */
 export function isValidInternational(digits: string): boolean {
   const cc = COUNTRY_CODE.exec(digits)?.[0];
@@ -63,16 +80,60 @@ export function isValidInternational(digits: string): boolean {
   return nsn.length >= range[0] && nsn.length <= range[1];
 }
 
-function isPlausible(groups: Record<string, string | undefined>): boolean {
-  if (groups.intl !== undefined) {
-    const digits = groups.intl.replace('(0)', '').replace(/\D/g, '');
-    return isValidInternational(groups.intl.startsWith('00') ? digits.slice(2) : digits);
+function isPlausible(value: string, kind: Kind): boolean {
+  if (kind === 'intl') {
+    const digits = value.replace('(0)', '').replace(/\D/g, '');
+    return isValidInternational(value.startsWith('00') ? digits.slice(2) : digits);
   }
-  if (groups.national !== undefined) {
-    const n = groups.national.replace(/\D/g, '').length;
+  if (kind === 'national') {
+    const n = value.replace(/\D/g, '').length;
     return n >= NATIONAL_MIN && n <= NATIONAL_MAX;
   }
   return true; // US: the regex already fixed the 3-3-4 shape
+}
+
+/**
+ * Length of the longest plausible prefix that ends after a digit group, 0 if none. The regex is
+ * greedy, so "+49 171 1234567 18 Uhr" or two numbers in a row ("030 1234567 0171 2345678") come
+ * in as one candidate that is too long; throwing it away whole would leak the phone number.
+ */
+function plausibleLength(value: string, kind: Kind): number {
+  if (isPlausible(value, kind)) return value.length;
+  const ends = [...value.matchAll(GROUP_END)].map((g) => g.index + 1).reverse();
+  // One extra group is an extension or a time. More than one is only fine when they are a phone
+  // number of their own; otherwise the whole thing is one long number ("+49 30 1234 5678 9999 99").
+  const end =
+    ends.find(
+      (e, dropped) =>
+        isPlausible(value.slice(0, e), kind) && (dropped === 0 || phoneLengthAt(value, e + 1) > 0),
+    ) ?? 0;
+  // A valid tax ID across the cut is the better reading ("+49 30 47 152 039 646"): leave the
+  // span to TAX_ID instead of claiming half of it.
+  const crossesTaxId = taxIdDetector.find(value).some((t) => t.start < end && t.end > end);
+  return crossesTaxId ? 0 : end;
+}
+
+function kindOf(groups: Record<string, string | undefined>): Kind {
+  if (groups.intl !== undefined) return 'intl';
+  return groups.us !== undefined ? 'us' : 'national';
+}
+
+/** Length of the phone number starting exactly at `at`, 0 if there is none. */
+function phoneLengthAt(text: string, at: number): number {
+  const re = new RegExp(CANDIDATE, 'y');
+  re.lastIndex = at;
+  const m = re.exec(text);
+  return m ? plausibleLength(m[0], kindOf(m.groups ?? {})) : 0;
+}
+
+/** `lastEnd` is the end of the previous finding: that one is a neighbour, but not a reason. */
+function isInsideLongNumber(text: string, start: number, end: number, lastEnd: number): boolean {
+  const before = NEIGHBOUR_BEFORE.exec(text.slice(Math.max(0, start - NEIGHBOUR_WINDOW), start));
+  if (before?.[1] && before[1].length >= NEIGHBOUR_BEFORE_MIN && lastEnd !== start - 1) {
+    return true;
+  }
+  const after = NEIGHBOUR_AFTER.exec(text.slice(end, end + NEIGHBOUR_WINDOW));
+  return !!after?.[1] && after[1].length >= NEIGHBOUR_AFTER_MIN && !phoneLengthAt(text, end + 1);
 }
 
 export const phoneDetector: Detector = {
@@ -91,16 +152,20 @@ export const phoneDetector: Detector = {
   ],
   find(text: string): Match[] {
     const matches: Match[] = [];
-    for (const m of text.matchAll(CANDIDATE)) {
+    // A fresh regex per call: lastIndex is moved back after a trimmed candidate, so the rest of
+    // the run gets its own chance.
+    const re = new RegExp(CANDIDATE, 'g');
+    for (let m = re.exec(text); m; m = re.exec(text)) {
       const start = m.index;
-      const end = start + m[0].length;
-      const before = text.slice(Math.max(0, start - 40), start);
+      const kind = kindOf(m.groups ?? {});
+      const length = plausibleLength(m[0], kind);
+      if (length === 0) continue;
+      const end = start + length;
+      re.lastIndex = end;
+      const before = text.slice(Math.max(0, start - LABEL_WINDOW), start);
       if (
-        !m.groups ||
-        !isPlausible(m.groups) ||
-        NEIGHBOUR_BEFORE.test(before) ||
-        NEIGHBOUR_AFTER.test(text.slice(end, end + 2)) ||
-        ORDER_LABEL.test(before)
+        isInsideLongNumber(text, start, end, matches.at(-1)?.end ?? -1) ||
+        (kind !== 'intl' && ORDER_LABEL.test(before))
       ) {
         continue;
       }
@@ -108,8 +173,8 @@ export const phoneDetector: Detector = {
         type: 'PHONE',
         start,
         end,
-        value: m[0],
-        score: m.groups.intl === undefined ? NATIONAL_SCORE : SCORE,
+        value: text.slice(start, end),
+        score: kind === 'intl' ? SCORE : NATIONAL_SCORE,
       });
     }
     return matches;

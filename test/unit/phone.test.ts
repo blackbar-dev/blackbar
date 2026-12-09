@@ -63,9 +63,25 @@ describe('phoneDetector', () => {
     expect(values('01.05.2024 05/01/2024 05-01-2024 10:30 +01:00 +0100')).toEqual([]);
     expect(values('DE00 1234 0044 0532 0130 00')).toEqual([]);
     expect(values('4000 0044 1234 5678')).toEqual([]);
-    expect(values('9 030 1234567')).toEqual([]);
+    expect(values('4111 0123 4567 8901')).toEqual([]);
     expect(values('030 1234567 9')).toEqual(['030 1234567 9']);
-    expect(values('030 1234567 98765')).toEqual([]);
+  });
+  it('does not let a one or two digit neighbour hide a number', () => {
+    expect(values('9 030 1234567')).toEqual(['030 1234567']);
+    expect(values('Tel 030 1234567 / 2')).toEqual(['030 1234567']);
+    expect(values('Tel 030 1234567 / 12')).toEqual(['030 1234567']);
+    expect(values('030 1234567 98765')).toEqual(['030 1234567']);
+    expect(values('Durchwahl 030 1234567 4711')).toEqual(['030 1234567']);
+    expect(values('030 123 4567 0123456')).toEqual([]);
+  });
+  it('trims a greedy candidate back to the last plausible group', () => {
+    expect(values('Ruf +49 171 1234567 18 Uhr')).toEqual(['+49 171 1234567']);
+    expect(values('030 1234567 0171 2345678')).toEqual(['030 1234567', '0171 2345678']);
+    expect(values('+44 20 7946 0018 +44 20 7946 0999')).toEqual([
+      '+44 20 7946 0018',
+      '+44 20 7946 0999',
+    ]);
+    expect(values('+49 30 1234 5678 9999 99')).toEqual([]);
   });
   it('stays out of glued words and file names', () => {
     expect(values('v030 1234567 scan_030 1234567 x+49 30 1234567 030 1234567x')).toEqual([]);
@@ -74,8 +90,23 @@ describe('phoneDetector', () => {
     expect(values('Order 0123 4567890')).toEqual([]);
     expect(values('Bestellnummer: 030 1234567')).toEqual([]);
     expect(values('Invoice no. 312-555-0187')).toEqual([]);
-    expect(values('Rechnungs-Nr. +49 30 1234567')).toEqual([]);
+    expect(values('Rechnungs-Nr. 030 1234567')).toEqual([]);
+    expect(values('Kunden-ID 030 1234567, Ticket no. 0171 2345678')).toEqual([]);
     expect(values('Order shipped, call 030 1234567')).toEqual(['030 1234567']);
+  });
+  it('still finds numbers after hotline labels that share a stem with an order label', () => {
+    expect(values('Kundenservice 030 1234567')).toEqual(['030 1234567']);
+    expect(values('Bestellhotline: 030 1234567')).toEqual(['030 1234567']);
+    expect(values('Kundendienst 0800 1234567')).toEqual(['0800 1234567']);
+    expect(values('Auftragsannahme 030 1234567')).toEqual(['030 1234567']);
+    expect(values('Auftraggeber: 030 1234567, Ticket-Hotline 030 7654321')).toEqual([
+      '030 1234567',
+      '030 7654321',
+    ]);
+  });
+  it('never applies the order label to international numbers', () => {
+    expect(values('Rechnungs-Nr. +49 30 1234567')).toEqual(['+49 30 1234567']);
+    expect(values('Kundenservice: +49 30 1234567')).toEqual(['+49 30 1234567']);
   });
   it('keeps sentence punctuation outside', () => {
     expect(values('Call +49 30 1234567. Or 020 7946 0321, ok?')).toEqual([
