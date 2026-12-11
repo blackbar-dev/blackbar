@@ -4,10 +4,10 @@ import { emailDetector } from './email.js';
 import { ibanDetector } from './iban.js';
 import { ipDetector } from './ip.js';
 import { macDetector } from './mac.js';
+import { phoneDetector } from './phone.js';
 import { taxIdDetector } from './tax-id.js';
 import { urlDetector } from './url.js';
 
-// v0.1 roadmap: phone joins this list (one file each).
 export const defaultDetectors: readonly Detector[] = [
   emailDetector,
   ibanDetector,
@@ -16,6 +16,7 @@ export const defaultDetectors: readonly Detector[] = [
   urlDetector,
   macDetector,
   taxIdDetector,
+  phoneDetector,
 ];
 
 export {
@@ -24,6 +25,7 @@ export {
   ibanDetector,
   ipDetector,
   macDetector,
+  phoneDetector,
   taxIdDetector,
   urlDetector,
 };
