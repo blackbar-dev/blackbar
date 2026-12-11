@@ -40,6 +40,34 @@ describe('macDetector', () => {
   it('ignores dotted groups made only of digits (build numbers, dates)', () => {
     expect(values('2026.1121.0930')).toEqual([]);
   });
+  it('finds a dash MAC glued to a word label', () => {
+    expect(
+      values('device-00-1a-2b-3c-4d-5e eth0-ac-de-48-00-11-22 my_host-00-1a-2b-3c-4d-5e'),
+    ).toEqual(['00-1a-2b-3c-4d-5e', 'ac-de-48-00-11-22', '00-1a-2b-3c-4d-5e']);
+  });
+  it('still refuses hex-only prefixes, longer runs and file names', () => {
+    expect(values('ab-cd-ef-12-34-56-78 cafe-00-1a-2b-3c-4d-5e x-00-1a-2b-3c-4d-5e')).toEqual([]);
+    expect(values('logo-ab-cd-ef-12-34-56.svg 00:1a:2b:3c:4d:5e.txt')).toEqual([]);
+    // "img_de" ends in a hex pair, so it is part of the 7-pair run, not a label.
+    expect(values('img_de-ad-be-ef-00-11-22 dev_ab-00-1a-2b-3c-4d-5e')).toEqual([]);
+  });
+  it('keeps a MAC before a glued sentence period', () => {
+    expect(values('MAC 00:1a:2b:3c:4d:5e.Next 00-1a-2b-3c-4d-5e.')).toEqual([
+      '00:1a:2b:3c:4d:5e',
+      '00-1a-2b-3c-4d-5e',
+    ]);
+  });
+  it('ignores dash groups that read as date plus time (timestamps)', () => {
+    expect(values('26-12-07-10-30-00 backup-26-12-07-10-30-00 07-12-26-23-59-59')).toEqual([]);
+    expect(values('00:11:22:33:44:55')).toEqual(['00:11:22:33:44:55']);
+  });
+  it('keeps digit-only dash MACs that are no valid date/time on purpose', () => {
+    // ipconfig prints this shape; hour 33 / month 00 rule out a timestamp.
+    expect(values('00-11-22-33-44-55 26-00-07-10-30-00')).toEqual([
+      '00-11-22-33-44-55',
+      '26-00-07-10-30-00',
+    ]);
+  });
   it('skips broadcast and all-zero matches in running text', () => {
     expect(values('ff:ff:ff:ff:ff:ff 00-00-00-00-00-00 0000.0000.0000')).toEqual([]);
   });
