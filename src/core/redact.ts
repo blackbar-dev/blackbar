@@ -22,7 +22,7 @@ export type RedactOptions = DetectOptions;
 
 export function redact(text: string, options: RedactOptions = {}): RedactResult {
   const matches = detect(text, options);
-  const registry = new TokenRegistry();
+  const registry = new TokenRegistry(text);
   const entities: RedactedEntity[] = [];
   let out = '';
   let cursor = 0;
