@@ -86,5 +86,40 @@
     "id": "mac-017",
     "text": "MAC:00:1A:2B:3C:4D:5E",
     "expected": [{ "type": "MAC", "value": "00:1A:2B:3C:4D:5E" }]
+  },
+  {
+    "id": "mac-018",
+    "text": "Seen device-00-1a-2b-3c-4d-5e on the guest network",
+    "expected": [{ "type": "MAC", "value": "00-1a-2b-3c-4d-5e" }]
+  },
+  {
+    "id": "mac-019",
+    "text": "Log backup-26-12-07-10-30-00 and stamp 26-12-07-10-30-00 written",
+    "expected": []
+  },
+  {
+    "id": "mac-020",
+    "text": "Lease eth0-ac-de-48-00-11-22 renewed",
+    "expected": [{ "type": "MAC", "value": "ac-de-48-00-11-22" }]
+  },
+  {
+    "id": "mac-021",
+    "text": "Hex run ab-cd-ef-12-34-56-78 and file node-ab-cd-ef-12-34-56.png",
+    "expected": []
+  },
+  {
+    "id": "mac-022",
+    "text": "Image img_de-ad-be-ef-00-11-22 is a hex run, not a MAC",
+    "expected": []
+  },
+  {
+    "id": "mac-023",
+    "text": "MAC 00:1a:2b:3c:4d:5e.Next line starts here",
+    "expected": [{ "type": "MAC", "value": "00:1a:2b:3c:4d:5e" }]
+  },
+  {
+    "id": "mac-024",
+    "text": "Physical Address. . . : 00-11-22-33-44-55",
+    "expected": [{ "type": "MAC", "value": "00-11-22-33-44-55" }]
   }
 ]

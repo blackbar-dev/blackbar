@@ -90,7 +90,7 @@
   {
     "id": "url-018",
     "text": "Unknown suffix https://example.notatld/x stays.",
-    "expected": []
+    "expected": [{ "type": "URL", "value": "https://example.notatld/x" }]
   },
   {
     "id": "url-019",
@@ -111,5 +111,50 @@
     "id": "url-022",
     "text": "Profile at https://example.com./u/anna is public",
     "expected": [{ "type": "URL", "value": "https://example.com./u/anna" }]
+  },
+  {
+    "id": "url-023",
+    "text": "Done.https://example.com/u/anna is my page",
+    "expected": [{ "type": "URL", "value": "https://example.com/u/anna" }]
+  },
+  {
+    "id": "url-024",
+    "text": "Click --https://example.com/reset?token=abc to reset",
+    "expected": [{ "type": "URL", "value": "https://example.com/reset?token=abc" }]
+  },
+  {
+    "id": "url-025",
+    "text": "Mirror at /https://example.org/pub today",
+    "expected": [{ "type": "URL", "value": "https://example.org/pub" }]
+  },
+  {
+    "id": "url-026",
+    "text": "Follow me at https://example.social/u/anna.",
+    "expected": [{ "type": "URL", "value": "https://example.social/u/anna" }]
+  },
+  {
+    "id": "url-027",
+    "text": "Shop: https://bücher.example/kunde/42 now",
+    "expected": [{ "type": "URL", "value": "https://bücher.example/kunde/42" }]
+  },
+  {
+    "id": "url-028",
+    "text": "Punycode https://xn--bcher-kva.example/a works",
+    "expected": [{ "type": "URL", "value": "https://xn--bcher-kva.example/a" }]
+  },
+  {
+    "id": "url-029",
+    "text": "The file www.archive.zip and the clip www.holiday.mov are attachments.",
+    "expected": []
+  },
+  {
+    "id": "url-030",
+    "text": "Glued Done.www.example.com and x-www.example.org stay text.",
+    "expected": []
+  },
+  {
+    "id": "url-031",
+    "text": "Dev box https://intranet:8080/x and http://192.0.2.300/ are not links.",
+    "expected": []
   }
 ]

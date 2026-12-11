@@ -1,16 +1,27 @@
 import type { Detector, Match } from '../core/types.js';
 
 // A scheme (http, https, ftp) or "www." followed by anything that is not whitespace or a
-// character that never appears unescaped in a URL. The lookbehind keeps us out of words
-// ("xhttps://", "awww.") and out of e-mail domains ("anna@www.example.com").
-const CANDIDATE = /(?<![\w@./-])(?:(?:https?|ftp):\/\/|www\.)[^\s<>"'`{}|\\^]*/gi;
+// character that never appears unescaped in a URL. The lookbehinds keep us out of words
+// ("xhttps://", "awww.") and out of e-mail domains ("anna@www.example.com"). Only "www." also
+// refuses a glued ".", "-" or "/" ("x-www.example.org" is a name); "://" is a strong enough
+// signal that "Done.https://…" or "--https://…" is still a link.
+const CANDIDATE = /(?:(?<![\w@])(?:https?|ftp):\/\/|(?<![\w@./-])www\.)[^\s<>"'`{}|\\^]*/gi;
 const SCHEME = /^(?:https?|ftp):\/\//i;
 const LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
 const HOST = new RegExp(String.raw`^(?:${LABEL}\.)+([a-z]{2,63})$`, 'i');
+// Any syntactically valid host, IDN labels included: letters in any script, and a last label
+// of letters only or punycode ("xn--…"), so IPs and bare names ("localhost") stay out.
+const ANY_LABEL = String.raw`[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?`;
+const ANY_HOST = new RegExp(
+  String.raw`^(?:${ANY_LABEL}\.)+(?:\p{L}{2,63}|xn--[a-z0-9-]{1,59})$`,
+  'iu',
+);
 
 // Pattern plus TLD check, no checksum. The scheme or "www." is as strong a signal as the "@" in
 // an e-mail address, so the same score as EMAIL.
 const SCORE = 0.8;
+// Scheme plus a host whose TLD we do not know: surely a link, but maybe a made-up host.
+const SCORE_UNKNOWN_TLD = 0.7;
 
 // A short list of TLDs we wrote ourselves. Without it "www.backup.tar.gz" would be a link.
 // Common generic TLDs plus the larger country codes; extend when the corpus asks for it.
@@ -18,7 +29,8 @@ const SCORE = 0.8;
 const TLDS = new Set([
   'com', 'org', 'net', 'edu', 'gov', 'mil', 'int', 'info', 'biz', 'name', 'pro',
   'io', 'ai', 'app', 'dev', 'co', 'me', 'tv', 'cc', 'xyz', 'online', 'site', 'tech',
-  'blog', 'shop', 'store', 'cloud', 'page', 'link', 'news', 'email', 'zip', 'mov',
+  // No "zip" or "mov": "www.archive.zip" is a file far more often than a link.
+  'blog', 'shop', 'store', 'cloud', 'page', 'link', 'news', 'email',
   'eu', 'us', 'uk', 'de', 'fr', 'es', 'it', 'nl', 'be', 'ch', 'at', 'pl', 'cz', 'sk',
   'se', 'no', 'dk', 'fi', 'is', 'ie', 'pt', 'gr', 'hu', 'ro', 'bg', 'hr', 'si', 'lt',
   'lv', 'ee', 'lu', 'ua', 'ru', 'tr', 'il', 'jp', 'cn', 'kr', 'tw', 'hk', 'sg', 'in',
@@ -67,14 +79,14 @@ export const urlDetector: Detector = {
     for (const m of text.matchAll(CANDIDATE)) {
       const value = trimTrailing(m[0]);
       // A trailing dot on the host ("example.com.") is valid DNS, so ignore it for the TLD check.
-      if (!hasKnownTld(hostOf(value).replace(/\.$/, ''))) continue;
-      matches.push({
-        type: 'URL',
-        start: m.index,
-        end: m.index + value.length,
-        value,
-        score: SCORE,
-      });
+      const host = hostOf(value).replace(/\.$/, '');
+      let score = SCORE;
+      if (!hasKnownTld(host)) {
+        // Without a scheme the TLD list is all that separates "www.backup.tar.gz" from a link.
+        if (!SCHEME.test(value) || !ANY_HOST.test(host)) continue;
+        score = SCORE_UNKNOWN_TLD;
+      }
+      matches.push({ type: 'URL', start: m.index, end: m.index + value.length, value, score });
     }
     return matches;
   },
