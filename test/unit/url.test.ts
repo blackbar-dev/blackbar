@@ -62,6 +62,27 @@ describe('urlDetector', () => {
     );
     expect(values('awww.example.com anna@www.example.com')).toEqual([]);
   });
+  it('finds scheme URLs glued to a dot, dash or slash, but not www. ones', () => {
+    expect(
+      values('Done.https://example.com/a --http://example.org/b /ftp://example.net/c'),
+    ).toEqual(['https://example.com/a', 'http://example.org/b', 'ftp://example.net/c']);
+    expect(values('Done.www.example.com x-www.example.org /www.example.net')).toEqual([]);
+  });
+  it('accepts any valid host after a scheme, with a lower score', () => {
+    expect(urlDetector.find('https://example.social/u/anna')).toEqual([
+      { type: 'URL', start: 0, end: 29, value: 'https://example.social/u/anna', score: 0.7 },
+    ]);
+    expect(values('https://bücher.example/x https://xn--bcher-kva.example/y')).toEqual([
+      'https://bücher.example/x',
+      'https://xn--bcher-kva.example/y',
+    ]);
+  });
+  it('keeps the TLD list for www. and still refuses bare names and IPs after a scheme', () => {
+    expect(values('www.example.social www.archive.zip www.clip.mov')).toEqual([]);
+    expect(
+      values('https://intranet/ https://192.0.2.300/ https://a.1b/ https://-x.example/'),
+    ).toEqual([]);
+  });
   it('wins over an e-mail address inside it', () => {
     expect(detect('go https://example.com/?to=anna@example.com now')).toEqual([
       {

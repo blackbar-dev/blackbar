@@ -81,7 +81,10 @@
   {
     "id": "tax-id-010",
     "text": "Ruf mich an: 030 1234567 oder 0171 2345678",
-    "expected": []
+    "expected": [
+      { "type": "PHONE", "value": "030 1234567" },
+      { "type": "PHONE", "value": "0171 2345678" }
+    ]
   },
   {
     "id": "tax-id-011",

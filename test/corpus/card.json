@@ -70,7 +70,7 @@
   {
     "id": "card-102",
     "text": "Call +49 171 1234567 tomorrow",
-    "expected": []
+    "expected": [{ "type": "PHONE", "value": "+49 171 1234567" }]
   },
   {
     "id": "card-103",
