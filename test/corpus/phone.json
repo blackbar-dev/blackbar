@@ -1,0 +1,351 @@
+[
+  {
+    "id": "phone-001",
+    "text": "Call +1 (202) 555-0143 after nine.",
+    "expected": [{ "type": "PHONE", "value": "+1 (202) 555-0143" }]
+  },
+  {
+    "id": "phone-002",
+    "text": "US office: (202) 555-0143",
+    "expected": [{ "type": "PHONE", "value": "(202) 555-0143" }]
+  },
+  {
+    "id": "phone-003",
+    "text": "Fax 312-555-0187, not the main line.",
+    "expected": [{ "type": "PHONE", "value": "312-555-0187" }]
+  },
+  {
+    "id": "phone-004",
+    "text": "Support 415.555.0132 (24/7)",
+    "expected": [{ "type": "PHONE", "value": "415.555.0132" }]
+  },
+  {
+    "id": "phone-005",
+    "text": "International: +1 415 555 0132.",
+    "expected": [{ "type": "PHONE", "value": "+1 415 555 0132" }]
+  },
+  {
+    "id": "phone-006",
+    "text": "Example from the spec: +1 (555) 010-0199",
+    "expected": [{ "type": "PHONE", "value": "+1 (555) 010-0199" }]
+  },
+  {
+    "id": "phone-007",
+    "text": "London desk +44 20 7946 0018",
+    "expected": [{ "type": "PHONE", "value": "+44 20 7946 0018" }]
+  },
+  {
+    "id": "phone-008",
+    "text": "Ring 020 7946 0321 or e-mail us.",
+    "expected": [{ "type": "PHONE", "value": "020 7946 0321" }]
+  },
+  {
+    "id": "phone-009",
+    "text": "Mobile: 07700 900123",
+    "expected": [{ "type": "PHONE", "value": "07700 900123" }]
+  },
+  {
+    "id": "phone-010",
+    "text": "Leeds office (0113) 496 0555, Manchester 0161 496 0777",
+    "expected": [
+      { "type": "PHONE", "value": "(0113) 496 0555" },
+      { "type": "PHONE", "value": "0161 496 0777" }
+    ]
+  },
+  {
+    "id": "phone-011",
+    "text": "From abroad dial +44 7700 900456",
+    "expected": [{ "type": "PHONE", "value": "+44 7700 900456" }]
+  },
+  {
+    "id": "phone-012",
+    "text": "Telefon +49 30 1234567",
+    "expected": [{ "type": "PHONE", "value": "+49 30 1234567" }]
+  },
+  {
+    "id": "phone-013",
+    "text": "Rückruf unter 030 1234567 bitte.",
+    "expected": [{ "type": "PHONE", "value": "030 1234567" }]
+  },
+  {
+    "id": "phone-014",
+    "text": "Tel.: 030/12345678",
+    "expected": [{ "type": "PHONE", "value": "030/12345678" }]
+  },
+  {
+    "id": "phone-015",
+    "text": "Zentrale +49 (0)89 1234 5678",
+    "expected": [{ "type": "PHONE", "value": "+49 (0)89 1234 5678" }]
+  },
+  {
+    "id": "phone-016",
+    "text": "Handy 0171 1234567",
+    "expected": [{ "type": "PHONE", "value": "0171 1234567" }]
+  },
+  {
+    "id": "phone-017",
+    "text": "Aus dem Ausland: 0049 30 1234567",
+    "expected": [{ "type": "PHONE", "value": "0049 30 1234567" }]
+  },
+  {
+    "id": "phone-018",
+    "text": "Durchwahl 030 1234567-89",
+    "expected": [{ "type": "PHONE", "value": "030 1234567-89" }]
+  },
+  {
+    "id": "phone-019",
+    "text": "Wien: +43 1 2345678",
+    "expected": [{ "type": "PHONE", "value": "+43 1 2345678" }]
+  },
+  {
+    "id": "phone-020",
+    "text": "Büro 01 2345678 (Wien)",
+    "expected": [{ "type": "PHONE", "value": "01 2345678" }]
+  },
+  {
+    "id": "phone-021",
+    "text": "Zürich +41 44 123 45 67",
+    "expected": [{ "type": "PHONE", "value": "+41 44 123 45 67" }]
+  },
+  {
+    "id": "phone-022",
+    "text": "Bitte 044 123 45 67 anrufen",
+    "expected": [{ "type": "PHONE", "value": "044 123 45 67" }]
+  },
+  {
+    "id": "phone-023",
+    "text": "Paris office +33 1 23 45 67 89",
+    "expected": [{ "type": "PHONE", "value": "+33 1 23 45 67 89" }]
+  },
+  {
+    "id": "phone-024",
+    "text": "compact +4930123456 also counts",
+    "expected": [{ "type": "PHONE", "value": "+4930123456" }]
+  },
+  {
+    "id": "phone-025",
+    "text": "Hotline: +49 800 1234567. Danke!",
+    "expected": [{ "type": "PHONE", "value": "+49 800 1234567" }]
+  },
+  {
+    "id": "phone-026",
+    "text": "Two lines: 030 1234567, 040 7654321",
+    "expected": [
+      { "type": "PHONE", "value": "030 1234567" },
+      { "type": "PHONE", "value": "040 7654321" }
+    ]
+  },
+  {
+    "id": "phone-027",
+    "text": "Kontakt (030 1234567) oder per Mail",
+    "expected": [{ "type": "PHONE", "value": "030 1234567" }]
+  },
+  {
+    "id": "phone-028",
+    "text": "Phone +44 20 7946 0999",
+    "expected": [{ "type": "PHONE", "value": "+44 20 7946 0999" }]
+  },
+  {
+    "id": "phone-029",
+    "text": "Kundenservice: 030 1234567",
+    "expected": [{ "type": "PHONE", "value": "030 1234567" }]
+  },
+  {
+    "id": "phone-030",
+    "text": "Kundendienst 0800 1234567 (kostenlos)",
+    "expected": [{ "type": "PHONE", "value": "0800 1234567" }]
+  },
+  {
+    "id": "phone-031",
+    "text": "Bestellhotline 030 1234567",
+    "expected": [{ "type": "PHONE", "value": "030 1234567" }]
+  },
+  {
+    "id": "phone-032",
+    "text": "Auftragsannahme 030 1234567",
+    "expected": [{ "type": "PHONE", "value": "030 1234567" }]
+  },
+  {
+    "id": "phone-033",
+    "text": "Ruf +49 171 1234567 18 Uhr an",
+    "expected": [{ "type": "PHONE", "value": "+49 171 1234567" }]
+  },
+  {
+    "id": "phone-034",
+    "text": "Büro 030 1234567 0171 2345678",
+    "expected": [
+      { "type": "PHONE", "value": "030 1234567" },
+      { "type": "PHONE", "value": "0171 2345678" }
+    ]
+  },
+  {
+    "id": "phone-035",
+    "text": "Tel 030 1234567 / 2",
+    "expected": [{ "type": "PHONE", "value": "030 1234567" }]
+  },
+  {
+    "id": "phone-036",
+    "text": "4711 +49 171 1234567",
+    "expected": [{ "type": "PHONE", "value": "+49 171 1234567" }]
+  },
+  {
+    "id": "phone-037",
+    "text": "Raum 214 030 1234567",
+    "expected": [{ "type": "PHONE", "value": "030 1234567" }]
+  },
+  {
+    "id": "phone-038",
+    "text": "10482 0171 2345678 Berlin",
+    "expected": [{ "type": "PHONE", "value": "0171 2345678" }]
+  },
+  {
+    "id": "phone-039",
+    "text": "Rückruf +49 171 1234567 123456",
+    "expected": [{ "type": "PHONE", "value": "+49 171 1234567" }]
+  },
+  {
+    "id": "phone-n01",
+    "text": "Plain number 0301234567 without grouping",
+    "expected": []
+  },
+  {
+    "id": "phone-n02",
+    "text": "Termin am 01.05.2024 um 10:30",
+    "expected": []
+  },
+  {
+    "id": "phone-n03",
+    "text": "Due 2024-01-05, see 05/01/2024 and 05-01-2024",
+    "expected": []
+  },
+  {
+    "id": "phone-n04",
+    "text": "Order 0123 4567890 shipped",
+    "expected": []
+  },
+  {
+    "id": "phone-n05",
+    "text": "Bestellnummer 030 1234567 bitte angeben",
+    "expected": []
+  },
+  {
+    "id": "phone-n06",
+    "text": "Invoice no. 312-555-0187 is overdue",
+    "expected": []
+  },
+  {
+    "id": "phone-n07",
+    "text": "Timezone offset +01:00 and +0100 in logs",
+    "expected": []
+  },
+  {
+    "id": "phone-n08",
+    "text": "Unknown country code +999 1234 5678",
+    "expected": []
+  },
+  {
+    "id": "phone-n09",
+    "text": "Too long for E.164: +49 30 1234 5678 9999 99",
+    "expected": []
+  },
+  {
+    "id": "phone-n10",
+    "text": "US needs ten digits: +1 202 555 014",
+    "expected": []
+  },
+  {
+    "id": "phone-n11",
+    "text": "Score went +3 4 5 points",
+    "expected": []
+  },
+  {
+    "id": "phone-n12",
+    "text": "Account DE00 1234 0044 0532 0130 00 is not a valid IBAN",
+    "expected": []
+  },
+  {
+    "id": "phone-n13",
+    "text": "Ticket 4000 0044 1234 5678 from the old system",
+    "expected": []
+  },
+  {
+    "id": "phone-n14",
+    "text": "Version v030 1234567 build",
+    "expected": []
+  },
+  {
+    "id": "phone-n15",
+    "text": "Area code must not start with 1: (155) 555-0143 and 155-555-0143",
+    "expected": []
+  },
+  {
+    "id": "phone-n16",
+    "text": "Mixed separators 312-555.0187",
+    "expected": []
+  },
+  {
+    "id": "phone-n17",
+    "text": "Short 030 1234 is a room number",
+    "expected": []
+  },
+  {
+    "id": "phone-n18",
+    "text": "Swiss numbers have nine digits after +41: +41 44 123 45",
+    "expected": []
+  },
+  {
+    "id": "phone-n19",
+    "text": "Prices 1.299,00 and 12 345 678 units",
+    "expected": []
+  },
+  {
+    "id": "phone-n20",
+    "text": "Ref 0044 1234 5678 is internal",
+    "expected": []
+  },
+  {
+    "id": "phone-n21",
+    "text": "Trunk zero after country code is wrong: +49 030 1234567",
+    "expected": []
+  },
+  {
+    "id": "phone-n22",
+    "text": "File scan_030 1234567.pdf",
+    "expected": []
+  },
+  {
+    "id": "phone-n23",
+    "text": "Rechnungs-Nr. 030 1234567",
+    "expected": []
+  },
+  {
+    "id": "phone-n24",
+    "text": "Kunden-ID 0171 2345678 bitte angeben",
+    "expected": []
+  },
+  {
+    "id": "phone-n25",
+    "text": "Card 4000 0566 5566 5556 on file",
+    "expected": [{ "type": "CARD", "value": "4000 0566 5566 5556" }]
+  },
+  {
+    "id": "phone-n26",
+    "text": "Belegnummer 0020123456",
+    "expected": []
+  },
+  {
+    "id": "phone-n27",
+    "text": "Bestellnummer 004930123456",
+    "expected": []
+  },
+  {
+    "id": "phone-n28",
+    "text": "Kunde 0033123456789",
+    "expected": []
+  },
+  {
+    "id": "phone-n29",
+    "text": "Bestellnummer 0049 30 1234567",
+    "expected": []
+  }
+]

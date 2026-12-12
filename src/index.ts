@@ -16,6 +16,7 @@ export {
   ibanDetector,
   ipDetector,
   macDetector,
+  phoneDetector,
   taxIdDetector,
   urlDetector,
 } from './detectors/index.js';
