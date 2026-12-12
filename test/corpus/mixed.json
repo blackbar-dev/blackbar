@@ -43,5 +43,13 @@
     "expected": [
       { "type": "URL", "value": "https://example.com/pay?iban=DE89 3704 0044 0532 0130 00" }
     ]
+  },
+  {
+    "id": "mixed-008",
+    "text": "Template [EMAIL_1] and [IBAN_1] filled in for anna@example.com, DE89370400440532013000.",
+    "expected": [
+      { "type": "EMAIL", "value": "anna@example.com" },
+      { "type": "IBAN", "value": "DE89370400440532013000" }
+    ]
   }
 ]
