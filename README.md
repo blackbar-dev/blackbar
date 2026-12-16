@@ -35,11 +35,27 @@ npx blackbar restore --map mapping.json < answer.txt
 | IBAN (with checksum, 80+ countries) | ✅                  |
 | Phone numbers (intl., DE/AT/CH/US/UK) | ✅                |
 | Credit card numbers (Luhn)          | ✅                  |
-| IP addresses (v4, v6)               | planned for v0.1    |
+| IP addresses (v4, v6)               | ✅                  |
 | URLs (http, https, ftp, www.)       | ✅                  |
 | MAC addresses                       | ✅                  |
 | German tax ID (Steuer-ID, checksum) | ✅                  |
 | Names, postal addresses             | later (much harder) |
+
+### The v0.1 core formats in detail
+
+All examples are invented or published test values.
+
+| Type    | What it finds | Example | Known limits |
+| ------- | ------------- | ------- | ------------ |
+| `EMAIL` | Addresses as people write them in running text: letters, digits and `. _ % + -` before the `@`, a domain with a letter TLD. | `anna@example.com` | Not full RFC 5322: no quoted local parts, no IP-literal domains, no non-ASCII addresses. File names like `logo@2x.png` are skipped only for a fixed list of extensions; others are reported. |
+| `PHONE` | International numbers with `+` or `00` and a known E.164 country code. National numbers for DE, AT, CH, UK (trunk `0` plus area code) and the US (3-3-4). | `+49 30 1234 5678`, `(202) 555-0143` | Exact length is checked only for DE, AT, CH, UK and US; elsewhere any 8 to 15 digits pass. A national number needs a separator after the area code (`0301234567` is not found). Numbers right after an order or invoice label, or inside a longer digit run, are skipped. |
+| `IBAN`  | IBANs from 80+ countries, compact or printed in groups of four. Country length and mod 97 checksum. | `DE89 3704 0044 0532 0130 00` | Only single spaces between groups; dashes or other groupings are not found. Country code must be upper case. |
+| `CARD`  | Card numbers of the major issuers (Visa, Mastercard, Amex, Discover, JCB, Diners, UnionPay, Maestro). Issuer prefix, length and Luhn checksum. | `4111 1111 1111 1111` | One kind of separator per number (spaces or dashes, not mixed, no dots). Luhn passes 1 in 10 random numbers, so an order number with an issuer prefix can be reported. |
+| `IP`    | IPv4 with octet ranges checked; IPv6 in full, compressed and IPv4-tail form. Ports and CIDR suffixes stay outside the match. | `192.0.2.10`, `2001:db8::1` | Section and version numbers like `1.2.3.4` look the same and are reported (score 0.7). IPv4 with leading zeros (`010.0.0.1`) is not found. Eight-group hardware IDs are reported as `IP`. |
+
+**Blackbar reduces risk, it is not a guarantee.** It finds formats, not meaning: names,
+postal addresses and personal data in unusual spellings stay in the text. Check the output
+before you rely on it for anything that matters.
 
 Every match carries a `score` from 0 to 1. Checksum-validated formats score high (IBAN 0.95,
 card 0.9, German tax ID 0.85), pattern-only formats lower (e-mail 0.8, URL 0.8, or 0.7 with a scheme but a TLD outside the built-in list, international phone 0.75, IP 0.7, MAC 0.7,
